@@ -17,28 +17,16 @@ export default function Home() {
         <Titles.H1>
           I use code to build&nbsp;engaging interactions and experiences.
         </Titles.H1>
-        <Titles.H3>
-          While my toolbox is always evolving, it currently includes Typescript,
-          React, React Native, Ruby, Rails, GraphQL.
-        </Titles.H3>
         <Body.Default className="font-light">
-          I am currently building{" "}
+          I am currently working on{" "}
           <a
             className="font-sans sm:font-mono underline underline-offset-2"
-            href="https://up.au"
+            href="https://xmo.au"
             target="_blank"
           >
-            <ScrambleOnHover>Up</ScrambleOnHover>
+            <ScrambleOnHover>xmo.au</ScrambleOnHover>
           </a>
-          , with an incredible group of people from{" "}
-          <a
-            className="font-sans sm:font-mono underline underline-offset-2"
-            href="https://ferocia.com.au"
-            target="_blank"
-          >
-            <ScrambleOnHover>Ferocia</ScrambleOnHover>
-          </a>
-          .
+          {" "}with an incredible group of people.
         </Body.Default>
       </div>
       <Projects>
