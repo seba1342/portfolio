@@ -56,7 +56,7 @@ export async function parseRssFeed(): Promise<WatchEntry[]> {
         const posterMatch = description.match(/<img\s+src="([^"]+)"/);
         const posterUrl = posterMatch?.[1] ?? null;
 
-        const paragraphs = description.match(/<p>(?!<img)(.*?)<\/p>/gs) ?? [];
+        const paragraphs = description.match(/<p>(?!<img)([\s\S]*?)<\/p>/g) ?? [];
         const reviewParts = paragraphs
           .map((p) => p.replace(/<[^>]*>/g, "").trim())
           .filter((t) => t && !t.startsWith("Watched on"));
