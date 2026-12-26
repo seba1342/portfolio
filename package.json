@@ -6,7 +6,8 @@
     "dev": "next dev --turbopack",
     "build": "next build",
     "start": "next start",
-    "lint": "next lint"
+    "lint": "next lint",
+    "test": "tsx --test \"{components,lib}/**/*.test.ts\""
   },
   "dependencies": {
     "@vercel/analytics": "^1.2.2",

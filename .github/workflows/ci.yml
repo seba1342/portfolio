@@ -1,0 +1,26 @@
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  checks:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 22
+      # yarn.lock needs Yarn 4, and the runner ships Yarn 1.
+      - run: |
+          corepack enable
+          corepack install --global yarn@4.19.0
+      - run: yarn install --immutable
+      # Type checking runs in Vercel's build.
+      - run: yarn lint
+      - run: yarn test
