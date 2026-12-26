@@ -2,6 +2,7 @@ import dynamic from "next/dynamic";
 import { Geist, Geist_Mono } from "next/font/google";
 import localFont from "next/font/local";
 import Head from "next/head";
+import { useRouter } from "next/router";
 import Header from "../Header";
 import Footer from "./Footer";
 
@@ -28,6 +29,10 @@ export default function RootLayout({
 }: {
   children: React.ReactNode;
 }) {
+  const { pathname } = useRouter();
+  // The inspiration canvas fills the whole screen, so there is no page end
+  const hasFooter = pathname !== "/inspiration";
+
   return (
     <div
       className={`${tobias.variable} ${geist.variable} ${geistMono.variable} flex flex-col text-pretty flex-1 min-h-[100vh] justify-between`}
@@ -58,7 +63,7 @@ export default function RootLayout({
         <Header />
         <main>{children}</main>
       </div>
-      <Footer />
+      {hasFooter && <Footer />}
     </div>
   );
 }

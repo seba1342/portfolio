@@ -16,6 +16,12 @@ html {
   scrollbar-gutter: stable;
 }
 
+/* The canvas never scrolls, so let it run right to the edge of the screen */
+html:has(.inspiration-canvas) {
+  overflow: hidden;
+  scrollbar-gutter: auto;
+}
+
 body {
   color: var(--bark);
   background: var(--oatmeal);
