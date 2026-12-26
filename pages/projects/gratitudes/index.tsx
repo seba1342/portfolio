@@ -1,7 +1,8 @@
-import Image from "next/image";
+import Image, { StaticImageData } from "next/image";
 import Button from "@/components/Button";
 import FixedBanner from "@/components/FixedBanner";
 import Content from "@/components/Layout/Content";
+import MediaBlock from "@/components/MediaBlock";
 import Seo from "@/components/Seo";
 import { Body, Mono, Titles } from "@/components/text";
 import * as COLORS from "@/lib/colors";
@@ -13,6 +14,18 @@ export const theme = {
   backgroundColor: "#311730",
 };
 
+function Screenshot({ alt, image }: { alt: string; image: StaticImageData }) {
+  return (
+    <div className="gratitudes__background flex h-[66vh] items-center justify-center p-4 md:p-6">
+      <Image
+        alt={alt}
+        className="h-full w-auto max-w-full object-contain"
+        src={image}
+      />
+    </div>
+  );
+}
+
 export default function Gratitudes() {
   return (
     <>
@@ -22,7 +35,7 @@ export default function Gratitudes() {
         title="Gratitudes"
       />
       <div
-        className={`gratitudes__background flex flex-col justify-center items-center h-full pt-36 pb-8 w-full relative`}
+        className={`gratitudes__background flex flex-col justify-center items-center h-full pt-36 pb-24 w-full relative`}
       >
         <FixedBanner backgroundColor={theme.backgroundColor}>
           <FixedBanner.Text>
@@ -36,7 +49,7 @@ export default function Gratitudes() {
         <Body.Default align="center" color="light">
           A daily journalling app.
         </Body.Default>
-        <div className="flex flex-col sm:flex-row gap-4 mt-4 pb-16">
+        <div className="flex flex-col sm:flex-row gap-4 mt-4">
           <Button.Light
             backgroundColor={theme.alternateBackgroundColor}
             href="https://apps.apple.com/au/app/gratitudes/id6444113905"
@@ -50,37 +63,33 @@ export default function Gratitudes() {
             Android Download
           </Button.Light>
         </div>
-
-        <div className="flex flex-row gap-1 sm:gap-12 items-center justify-center w-full">
-          <Image
-            alt="Gratitudes home page"
-            className="w-[45%] max-w-[300px]"
-            loading="eager"
-            priority
-            src={gratitudesHomeImage}
-          />
-          <Image
-            alt="Gratitudes entry page"
-            className="w-[45%] max-w-[300px]"
-            loading="eager"
-            priority
-            src={gratitudesEntryImage}
-          />
-        </div>
       </div>
-      <Content className="pt-12">
-        <Titles.H3>
+      <Content className="flex flex-col pb-32 pt-12">
+        <Titles.H3 className="text-center">
           Gratitudes is a simple journalling app. It notifies you every day to
           stop and reflect on what you are grateful for.
         </Titles.H3>
-        <Titles.H3>
-          I designed and built Gratitudes so I could be reminded to reflect each
-          day. It also serves as a repository for all my past entries.
-        </Titles.H3>
-        <Mono.Default className="w-full text-center py-12">
+
+        <Mono.Default className="w-full text-center py-6 md:py-24">
           {">< >< >< >< >< >< >< >< ><"}
         </Mono.Default>
-        <Titles.H2 className="pt-8">Tech Stack</Titles.H2>
+
+        <MediaBlock>
+          <MediaBlock.Media>
+            <Screenshot
+              alt="Gratitudes home page"
+              image={gratitudesHomeImage}
+            />
+          </MediaBlock.Media>
+          <MediaBlock.Content>
+            <Titles.H3 spacing="mb-0">
+              I designed and built Gratitudes so I could be reminded to reflect
+              each day. It also serves as a repository for all my past entries.
+            </Titles.H3>
+          </MediaBlock.Content>
+        </MediaBlock>
+
+        <Titles.H2>Tech Stack</Titles.H2>
         <Titles.H3>React Native and Expo</Titles.H3>
         <Body.Default>
           React Native has proven to be a valuable framework for building native
@@ -95,13 +104,23 @@ export default function Gratitudes() {
           some helpful libraries which are actively supported and maintained.
         </Body.Default>
 
-        <Titles.H2>Features</Titles.H2>
-        <Titles.H3>Push notifications</Titles.H3>
-        <Body.Default>
-          A simple reminder to complete an entry was one of my main
-          requirements. Using local push notifications I am able to create
-          opt-in reminders at whatever time the user chooses.
-        </Body.Default>
+        <MediaBlock reverse>
+          <MediaBlock.Media>
+            <Screenshot
+              alt="Gratitudes entry page"
+              image={gratitudesEntryImage}
+            />
+          </MediaBlock.Media>
+          <MediaBlock.Content>
+            <Titles.H2 spacing="mb-0">Features</Titles.H2>
+            <Titles.H3 spacing="mb-0">Push notifications</Titles.H3>
+            <Body.Default spacing="mb-0">
+              A simple reminder to complete an entry was one of my main
+              requirements. Using local push notifications I am able to create
+              opt-in reminders at whatever time the user chooses.
+            </Body.Default>
+          </MediaBlock.Content>
+        </MediaBlock>
 
         <Titles.H3>Local on-device storage</Titles.H3>
         <Body.Default>
@@ -139,6 +158,9 @@ export default function Gratitudes() {
           other than my time to maintain the code. Which is why it will always
           remain ad free and cost nothing to use.
         </Body.Default>
+        <Mono.Default className="w-full text-center pt-6 md:pt-24">
+          {">< >< >< >< >< >< >< >< ><"}
+        </Mono.Default>
       </Content>
     </>
   );
