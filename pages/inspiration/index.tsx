@@ -2,6 +2,7 @@ import Image from "next/image";
 import Link from "next/link";
 import Content from "@/components/Layout/Content";
 import ScaleOnHover from "@/components/ScaleOnHover";
+import Seo from "@/components/Seo";
 import { shuffleArray } from "@/lib/helpers";
 import type { InferGetStaticPropsType } from "next";
 
@@ -28,6 +29,11 @@ export default function Inspiration({
 }: InferGetStaticPropsType<typeof getStaticProps>) {
   return (
     <Content className="flex flex-row flex-wrap gap-4 justify-start items-start">
+      <Seo
+        description="A collection of websites and design that inspire me."
+        path="/inspiration"
+        title="Inspiration"
+      />
       {allInspiration.map((inspiration) => (
         <InspirationItem inspiration={inspiration} key={inspiration.id} />
       ))}
