@@ -23,9 +23,6 @@ const TILE_RATIO = 0.92;
 /** Extra cells rendered off screen, so images load before they are seen. */
 const MARGIN = 1;
 
-/** Share of the canvas, around the middle, where the mouse causes no drift. */
-const CALM_ZONE = 0.25;
-
 function mod(value: number, divisor: number) {
   return ((value % divisor) + divisor) % divisor;
 }
@@ -124,14 +121,4 @@ export function getNearestCell(
   }
 
   return nearest;
-}
-
-/**
- * How fast to drift along one axis, from -1 to 1, for a mouse at `position`.
- * Zero in the middle of the canvas, picking up towards the edges.
- */
-export function getEdgeDrift(position: number, length: number) {
-  const offset = (position / length) * 2 - 1;
-  const strength = Math.min(1, Math.max(0, (Math.abs(offset) - CALM_ZONE) / (1 - CALM_ZONE)));
-  return Math.sign(offset) * Math.pow(strength, 1.5);
 }

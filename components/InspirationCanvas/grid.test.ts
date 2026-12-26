@@ -1,7 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import {
-  getEdgeDrift,
   getItemIndex,
   getNearestCell,
   getStride,
@@ -91,13 +90,4 @@ test("finds a nearby cell for every item", () => {
     const { x, y } = getTile(cell, CELL_SIZE);
     assert.ok(Math.hypot(x - center.x, y - center.y) < CELL_SIZE * 8);
   }
-});
-
-test("only drifts when the mouse leaves the middle", () => {
-  assert.equal(Math.abs(getEdgeDrift(500, 1000)), 0);
-  assert.equal(Math.abs(getEdgeDrift(400, 1000)), 0);
-  assert.equal(getEdgeDrift(0, 1000), -1);
-  assert.equal(getEdgeDrift(1000, 1000), 1);
-  assert.ok(getEdgeDrift(900, 1000) > 0 && getEdgeDrift(900, 1000) < 1);
-  assert.ok(getEdgeDrift(800, 1000) < getEdgeDrift(900, 1000));
 });

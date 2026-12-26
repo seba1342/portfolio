@@ -2,7 +2,6 @@ import { memo, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import Image from "next/image";
 import { Mono } from "../text";
 import {
-  getEdgeDrift,
   getItemIndex,
   getNearestCell,
   getStride,
@@ -25,13 +24,11 @@ const INITIAL_VIEWPORT = { height: 900, width: 1440 };
 
 /** Movement in pixels before a press counts as a drag rather than a click. */
 const DRAG_THRESHOLD = 5;
-/** Top speed in px/s when the mouse sits at the very edge of the canvas. */
-const DRIFT_SPEED = 1000;
-/** Mouse travel in pixels before drift resumes after a drag or scroll. */
-const DRIFT_RESUME_DISTANCE = 100;
+/** How far, in pixels, the view leans towards a mouse at the very edge. */
+const LEAN_DISTANCE = 24;
 /** Time constants in seconds: higher is floatier. */
-const DRIFT_EASING = 0.12;
 const GLIDE_FRICTION = 0.4;
+const LEAN_EASING = 0.2;
 const TRAVEL_EASING = 0.12;
 const ARROW_KEY_STEP = 160;
 const WHEEL_LINE_HEIGHT = 16;
@@ -175,8 +172,8 @@ const Tile = memo(function Tile({
 });
 
 /**
- * Pans a plane inside a canvas by dragging, scrolling, arrow keys, or moving
- * the mouse towards an edge. The position lives outside React state, so React
+ * Pans a plane inside a canvas by dragging, scrolling or arrow keys. The view
+ * also leans slightly towards the mouse to give a sense of movement. The position lives outside React state, so React
  * only renders when a different set of cells comes into view.
  */
 function usePan(onExplore: () => void) {
@@ -206,19 +203,18 @@ function usePan(onExplore: () => void) {
     let bounds = canvas.getBoundingClientRect();
     let cell = LARGE_CELL;
     let drag: Drag | null = null;
-    let drift: Point = { x: 0, y: 0 };
-    // Drift pulls towards the mouse, which would undo any other kind of panning
-    // that ends near an edge. So it waits for the mouse to be moved on purpose.
-    let isDriftPaused = false;
-    let pausedAt: Point | null = null;
     let frame = 0;
     let lastFrame = 0;
+    // The lean is added on top of the center, so it never pans the canvas
+    const lean: Point = { x: 0, y: 0 };
+    const leanTarget: Point = { x: 0, y: 0 };
     let suppressClick = false;
     let target: Point | null = null;
 
     const render = () => {
-      plane.style.transform = `translate3d(${-center.x}px, ${-center.y}px, 0)`;
-      const next = getVisibleRange(center, bounds, cell);
+      const view = { x: center.x + lean.x, y: center.y + lean.y };
+      plane.style.transform = `translate3d(${-view.x}px, ${-view.y}px, 0)`;
+      const next = getVisibleRange(view, bounds, cell);
       setRange((previous) => (isSameRange(previous, next) ? previous : next));
     };
 
@@ -238,28 +234,32 @@ function usePan(onExplore: () => void) {
           target = null;
         }
       } else if (drag == null) {
-        const isDrifting = drift.x !== 0 || drift.y !== 0;
-        const ease =
-          1 - Math.exp(-seconds / (isDrifting ? DRIFT_EASING : GLIDE_FRICTION));
-        velocity.x += (drift.x - velocity.x) * ease;
-        velocity.y += (drift.y - velocity.y) * ease;
+        const friction = Math.exp(-seconds / GLIDE_FRICTION);
+        velocity.x *= friction;
+        velocity.y *= friction;
         center.x += velocity.x * seconds;
         center.y += velocity.y * seconds;
-        if (!isDrifting && Math.hypot(velocity.x, velocity.y) < 4) {
+        if (Math.hypot(velocity.x, velocity.y) < 4) {
           velocity.x = 0;
           velocity.y = 0;
         }
       }
 
+      const ease = 1 - Math.exp(-seconds / LEAN_EASING);
+      lean.x += (leanTarget.x - lean.x) * ease;
+      lean.y += (leanTarget.y - lean.y) * ease;
+      const isLeaning =
+        Math.hypot(leanTarget.x - lean.x, leanTarget.y - lean.y) > 0.05;
+
       render();
-      if (target != null || (drag == null && (velocity.x || velocity.y)))
-        frame = requestAnimationFrame(tick);
-      else if (drag == null) canvas.dataset.still = "";
+      const isGliding =
+        target != null || (drag == null && (velocity.x !== 0 || velocity.y !== 0));
+      canvas.toggleAttribute("data-still", !isGliding && !drag?.isMoving);
+      if (isGliding || isLeaning) frame = requestAnimationFrame(tick);
     };
 
     const animate = () => {
       if (frame !== 0) return;
-      delete canvas.dataset.still;
       lastFrame = performance.now();
       frame = requestAnimationFrame(tick);
     };
@@ -268,29 +268,6 @@ function usePan(onExplore: () => void) {
       target = null;
       velocity.x = 0;
       velocity.y = 0;
-    };
-
-    const pauseDrift = () => {
-      drift = { x: 0, y: 0 };
-      isDriftPaused = true;
-      pausedAt = null;
-    };
-
-    const setDrift = (next: Point, mouse: Point) => {
-      const isCalm = next.x === 0 && next.y === 0;
-      if (isDriftPaused) {
-        pausedAt ??= mouse;
-        const travelled = Math.hypot(
-          mouse.x - pausedAt.x,
-          mouse.y - pausedAt.y,
-        );
-        if (!isCalm && travelled < DRIFT_RESUME_DISTANCE) return;
-        isDriftPaused = false;
-      }
-      drift = next;
-      if (isCalm) return;
-      target = null;
-      animate();
     };
 
     const measure = () => {
@@ -321,17 +298,12 @@ function usePan(onExplore: () => void) {
     const handlePointerMove = (event: PointerEvent) => {
       if (drag == null) {
         if (event.pointerType !== "mouse" || reducedMotion.matches) return;
-        setDrift(
-          {
-            x:
-              getEdgeDrift(event.clientX - bounds.left, bounds.width) *
-              DRIFT_SPEED,
-            y:
-              getEdgeDrift(event.clientY - bounds.top, bounds.height) *
-              DRIFT_SPEED,
-          },
-          { x: event.clientX, y: event.clientY },
-        );
+        const { height, left, top, width } = bounds;
+        leanTarget.x =
+          (((event.clientX - left) / width) * 2 - 1) * LEAN_DISTANCE;
+        leanTarget.y =
+          (((event.clientY - top) / height) * 2 - 1) * LEAN_DISTANCE;
+        animate();
         return;
       }
       if (event.pointerId !== drag.pointerId) return;
@@ -343,7 +315,9 @@ function usePan(onExplore: () => void) {
         drag.isMoving = true;
         suppressClick = true;
         canvas.setPointerCapture(event.pointerId);
-        pauseDrift();
+        // Hold the lean still so the canvas follows the hand exactly
+        leanTarget.x = lean.x;
+        leanTarget.y = lean.y;
         onExploreRef.current();
       }
 
@@ -369,7 +343,6 @@ function usePan(onExplore: () => void) {
     };
 
     const handlePointerLeave = () => {
-      drift = { x: 0, y: 0 };
       // A press that leaves before becoming a drag would otherwise get stuck
       if (drag != null && !drag.isMoving) drag = null;
     };
@@ -387,7 +360,6 @@ function usePan(onExplore: () => void) {
       event.preventDefault();
       const scale = event.deltaMode === 0 ? 1 : WHEEL_LINE_HEIGHT;
       stop();
-      pauseDrift();
       center.x += event.deltaX * scale;
       center.y += event.deltaY * scale;
       onExploreRef.current();
@@ -415,7 +387,6 @@ function usePan(onExplore: () => void) {
 
     const travelTo = (next: Point) => {
       stop();
-      pauseDrift();
       if (reducedMotion.matches) {
         center.x = next.x;
         center.y = next.y;
