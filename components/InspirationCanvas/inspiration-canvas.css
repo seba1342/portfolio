@@ -1,0 +1,62 @@
+/* The canvas never scrolls the page, so let it run to the edge of the screen */
+html:has(.inspiration-canvas) {
+  overflow: hidden;
+  scrollbar-gutter: auto;
+}
+
+.inspiration-canvas {
+  --header-height: 60px;
+  position: fixed;
+  inset: var(--header-height) 0 0;
+
+  @media (min-width: 768px) {
+    --header-height: 64px;
+  }
+}
+
+/* iOS only: Safari cuts fixed elements off above its URL bar, but lets the page
+   itself show through underneath. So make the canvas part of the page, and tall
+   enough to reach the bottom of the screen. */
+@supports (-webkit-touch-callout: none) {
+  html:has(.inspiration-canvas) {
+    overflow: visible;
+
+    /* The header is the only place left that could drag the page */
+    & nav {
+      touch-action: pinch-zoom;
+    }
+  }
+
+  .inspiration-canvas {
+    position: absolute;
+    bottom: auto;
+    height: calc(100lvh + 120px - var(--header-height));
+  }
+}
+
+/* Set on touch devices, where the browser does the scrolling */
+.inspiration-canvas [data-scrolls] {
+  overflow: scroll;
+  overscroll-behavior: none;
+  scrollbar-width: none;
+  touch-action: pan-x pan-y;
+
+  &::-webkit-scrollbar {
+    display: none;
+  }
+
+  &::before {
+    content: "";
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: var(--scroll-extent);
+    height: var(--scroll-extent);
+  }
+
+  & > .inspiration-plane {
+    left: calc(var(--scroll-extent) / 2);
+    top: calc(var(--scroll-extent) / 2);
+    will-change: auto;
+  }
+}

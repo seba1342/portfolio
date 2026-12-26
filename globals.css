@@ -1,3 +1,4 @@
+@import url("components/InspirationCanvas/inspiration-canvas.css");
 @import url("components/text/text.css");
 @import url("pages/projects/gratitudes/gratitudes.css");
 @import url("pages/projects/flight-tracker/flight-tracker.css");
@@ -14,12 +15,6 @@
 
 html {
   scrollbar-gutter: stable;
-}
-
-/* The canvas never scrolls, so let it run right to the edge of the screen */
-html:has(.inspiration-canvas) {
-  overflow: hidden;
-  scrollbar-gutter: auto;
 }
 
 body {
