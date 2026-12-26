@@ -18,6 +18,11 @@ export type Range = {
 };
 export type Size = { height: number; width: number };
 
+/** How much of its cell a tile fills. */
+const TILE_RATIO = 0.92;
+/** Extra cells rendered off screen, so images load before they are seen. */
+const MARGIN = 1;
+
 function mod(value: number, divisor: number) {
   return ((value % divisor) + divisor) % divisor;
 }
@@ -61,27 +66,13 @@ function getStagger(column: number) {
   return mod(column, 2) / 2;
 }
 
-/** Stable pseudo-random number between 0 and 1 for a cell. */
-function random({ column, row }: Cell, seed: number) {
-  let hash =
-    Math.imul(column, 374761393) ^
-    Math.imul(row, 668265263) ^
-    Math.imul(seed, 1274126177);
-  hash = Math.imul(hash ^ (hash >>> 13), 1274126177);
-  return ((hash ^ (hash >>> 16)) >>> 0) / 4294967296;
-}
-
-/** Where a cell's tile sits, with a varied size and position inside the cell. */
-export function getTile(cell: Cell, cellSize: number) {
-  const size = Math.round(cellSize * (0.65 + 0.27 * random(cell, 1)));
-  const slack = cellSize - size;
+/** Where a cell's tile sits. The rest of the cell is the gap between tiles. */
+export function getTile({ column, row }: Cell, cellSize: number) {
+  const size = Math.round(cellSize * TILE_RATIO);
   return {
     size,
-    x: Math.round((cell.column - 0.5) * cellSize + slack * random(cell, 2)),
-    y: Math.round(
-      (cell.row - 0.5 + getStagger(cell.column)) * cellSize +
-        slack * random(cell, 3),
-    ),
+    x: Math.round(column * cellSize - size / 2),
+    y: Math.round((row + getStagger(column)) * cellSize - size / 2),
   };
 }
 
@@ -92,14 +83,14 @@ export function getVisibleRange(
   cellSize: number,
 ): Range {
   const toCell = (value: number) => Math.floor(value / cellSize + 0.5);
-  const firstColumn = toCell(center.x - viewport.width / 2) - 1;
-  const firstRow = toCell(center.y - viewport.height / 2) - 1;
+  const firstColumn = toCell(center.x - viewport.width / 2) - MARGIN;
+  const firstRow = toCell(center.y - viewport.height / 2) - MARGIN;
 
   return {
-    columns: toCell(center.x + viewport.width / 2) + 1 - firstColumn + 1,
+    columns: toCell(center.x + viewport.width / 2) + MARGIN - firstColumn + 1,
     firstColumn,
     firstRow,
-    rows: toCell(center.y + viewport.height / 2) + 1 - firstRow + 1,
+    rows: toCell(center.y + viewport.height / 2) + MARGIN - firstRow + 1,
   };
 }
 

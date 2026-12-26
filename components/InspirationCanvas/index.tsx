@@ -1,6 +1,5 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { memo, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import Image from "next/image";
-import ScaleOnHover from "../ScaleOnHover";
 import { Mono } from "../text";
 import {
   getEdgeDrift,
@@ -108,7 +107,8 @@ export default function InspirationCanvas({
       </ul>
       <div
         aria-hidden
-        className="absolute inset-0 overflow-hidden select-none touch-none cursor-grab active:cursor-grabbing"
+        className="group/canvas absolute inset-0 overflow-hidden select-none touch-none cursor-grab active:cursor-grabbing"
+        data-still=""
         ref={canvasRef}
       >
         <div
@@ -132,7 +132,8 @@ export default function InspirationCanvas({
   );
 }
 
-function Tile({
+/** Memoised so that panning only renders the tiles that just came into range. */
+const Tile = memo(function Tile({
   isFocused,
   item,
   size,
@@ -157,19 +158,19 @@ function Tile({
       tabIndex={-1}
       target="_blank"
     >
-      <ScaleOnHover>
-        <Image
-          alt=""
-          className="w-full h-full object-contain bg-softBark rounded"
-          draggable={false}
-          height={440}
-          src={item.image}
-          width={440}
-        />
-      </ScaleOnHover>
+      {/* Only scales while the canvas is still, not as tiles pass the cursor */}
+      <Image
+        alt=""
+        className="w-full h-full object-contain bg-softBark rounded transition-transform duration-300 ease-in-out [@media(hover:hover)]:group-data-[still]/canvas:hover:scale-[1.03]"
+        draggable={false}
+        height={440}
+        loading="eager"
+        src={item.image}
+        width={440}
+      />
     </a>
   );
-}
+});
 
 /**
  * Pans a plane inside a canvas by dragging, scrolling, arrow keys, or moving
@@ -204,6 +205,9 @@ function usePan(onExplore: () => void) {
     let cell = LARGE_CELL;
     let drag: Drag | null = null;
     let drift: Point = { x: 0, y: 0 };
+    // Drift pulls towards the mouse, so after any other kind of panning it has
+    // to wait until the mouse has been back through the calm middle
+    let isDriftPaused = false;
     let frame = 0;
     let lastFrame = 0;
     let suppressClick = false;
@@ -247,10 +251,12 @@ function usePan(onExplore: () => void) {
       render();
       if (target != null || (drag == null && (velocity.x || velocity.y)))
         frame = requestAnimationFrame(tick);
+      else if (drag == null) canvas.dataset.still = "";
     };
 
     const animate = () => {
       if (frame !== 0) return;
+      delete canvas.dataset.still;
       lastFrame = performance.now();
       frame = requestAnimationFrame(tick);
     };
@@ -261,9 +267,17 @@ function usePan(onExplore: () => void) {
       velocity.y = 0;
     };
 
+    const pauseDrift = () => {
+      drift = { x: 0, y: 0 };
+      isDriftPaused = true;
+    };
+
     const setDrift = (next: Point) => {
+      const isCalm = next.x === 0 && next.y === 0;
+      if (isCalm) isDriftPaused = false;
+      if (isDriftPaused) return;
       drift = next;
-      if (drift.x === 0 && drift.y === 0) return;
+      if (isCalm) return;
       target = null;
       animate();
     };
@@ -315,6 +329,7 @@ function usePan(onExplore: () => void) {
         drag.isMoving = true;
         suppressClick = true;
         canvas.setPointerCapture(event.pointerId);
+        pauseDrift();
         onExploreRef.current();
       }
 
@@ -336,8 +351,6 @@ function usePan(onExplore: () => void) {
       const wasHeldStill = event.timeStamp - drag.time > 80;
       if (!drag.isMoving || wasHeldStill || reducedMotion.matches) stop();
       drag = null;
-      // Glide freely after a drag; drift resumes on the next mouse move
-      drift = { x: 0, y: 0 };
       animate();
     };
 
@@ -360,6 +373,7 @@ function usePan(onExplore: () => void) {
       event.preventDefault();
       const scale = event.deltaMode === 0 ? 1 : WHEEL_LINE_HEIGHT;
       stop();
+      pauseDrift();
       center.x += event.deltaX * scale;
       center.y += event.deltaY * scale;
       onExploreRef.current();
@@ -387,7 +401,7 @@ function usePan(onExplore: () => void) {
 
     const travelTo = (next: Point) => {
       stop();
-      drift = { x: 0, y: 0 };
+      pauseDrift();
       if (reducedMotion.matches) {
         center.x = next.x;
         center.y = next.y;
