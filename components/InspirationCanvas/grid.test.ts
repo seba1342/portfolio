@@ -93,10 +93,11 @@ test("finds a nearby cell for every item", () => {
   }
 });
 
-test("only drifts when the mouse nears an edge", () => {
+test("only drifts when the mouse leaves the middle", () => {
   assert.equal(Math.abs(getEdgeDrift(500, 1000)), 0);
-  assert.equal(Math.abs(getEdgeDrift(300, 1000)), 0);
+  assert.equal(Math.abs(getEdgeDrift(400, 1000)), 0);
   assert.equal(getEdgeDrift(0, 1000), -1);
   assert.equal(getEdgeDrift(1000, 1000), 1);
   assert.ok(getEdgeDrift(900, 1000) > 0 && getEdgeDrift(900, 1000) < 1);
+  assert.ok(getEdgeDrift(800, 1000) < getEdgeDrift(900, 1000));
 });

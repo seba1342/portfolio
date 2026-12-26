@@ -26,9 +26,11 @@ const INITIAL_VIEWPORT = { height: 900, width: 1440 };
 /** Movement in pixels before a press counts as a drag rather than a click. */
 const DRAG_THRESHOLD = 5;
 /** Top speed in px/s when the mouse sits at the very edge of the canvas. */
-const DRIFT_SPEED = 420;
+const DRIFT_SPEED = 1000;
+/** Mouse travel in pixels before drift resumes after a drag or scroll. */
+const DRIFT_RESUME_DISTANCE = 100;
 /** Time constants in seconds: higher is floatier. */
-const DRIFT_EASING = 0.25;
+const DRIFT_EASING = 0.12;
 const GLIDE_FRICTION = 0.4;
 const TRAVEL_EASING = 0.12;
 const ARROW_KEY_STEP = 160;
@@ -205,9 +207,10 @@ function usePan(onExplore: () => void) {
     let cell = LARGE_CELL;
     let drag: Drag | null = null;
     let drift: Point = { x: 0, y: 0 };
-    // Drift pulls towards the mouse, so after any other kind of panning it has
-    // to wait until the mouse has been back through the calm middle
+    // Drift pulls towards the mouse, which would undo any other kind of panning
+    // that ends near an edge. So it waits for the mouse to be moved on purpose.
     let isDriftPaused = false;
+    let pausedAt: Point | null = null;
     let frame = 0;
     let lastFrame = 0;
     let suppressClick = false;
@@ -270,12 +273,20 @@ function usePan(onExplore: () => void) {
     const pauseDrift = () => {
       drift = { x: 0, y: 0 };
       isDriftPaused = true;
+      pausedAt = null;
     };
 
-    const setDrift = (next: Point) => {
+    const setDrift = (next: Point, mouse: Point) => {
       const isCalm = next.x === 0 && next.y === 0;
-      if (isCalm) isDriftPaused = false;
-      if (isDriftPaused) return;
+      if (isDriftPaused) {
+        pausedAt ??= mouse;
+        const travelled = Math.hypot(
+          mouse.x - pausedAt.x,
+          mouse.y - pausedAt.y,
+        );
+        if (!isCalm && travelled < DRIFT_RESUME_DISTANCE) return;
+        isDriftPaused = false;
+      }
       drift = next;
       if (isCalm) return;
       target = null;
@@ -310,14 +321,17 @@ function usePan(onExplore: () => void) {
     const handlePointerMove = (event: PointerEvent) => {
       if (drag == null) {
         if (event.pointerType !== "mouse" || reducedMotion.matches) return;
-        setDrift({
-          x:
-            getEdgeDrift(event.clientX - bounds.left, bounds.width) *
-            DRIFT_SPEED,
-          y:
-            getEdgeDrift(event.clientY - bounds.top, bounds.height) *
-            DRIFT_SPEED,
-        });
+        setDrift(
+          {
+            x:
+              getEdgeDrift(event.clientX - bounds.left, bounds.width) *
+              DRIFT_SPEED,
+            y:
+              getEdgeDrift(event.clientY - bounds.top, bounds.height) *
+              DRIFT_SPEED,
+          },
+          { x: event.clientX, y: event.clientY },
+        );
         return;
       }
       if (event.pointerId !== drag.pointerId) return;
