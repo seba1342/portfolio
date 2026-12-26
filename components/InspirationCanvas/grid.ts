@@ -20,8 +20,6 @@ export type Size = { height: number; width: number };
 
 /** How much of its cell a tile fills. */
 const TILE_RATIO = 0.92;
-/** Extra cells rendered off screen, so images load before they are seen. */
-const MARGIN = 1;
 
 function mod(value: number, divisor: number) {
   return ((value % divisor) + divisor) % divisor;
@@ -76,21 +74,25 @@ export function getTile({ column, row }: Cell, cellSize: number) {
   };
 }
 
-/** Cells needed to cover a viewport centred on `center`, plus a margin. */
+/**
+ * Cells needed to cover a viewport centred on `center`, plus `margin` extra cells
+ * on every side so images load before they are seen.
+ */
 export function getVisibleRange(
   center: Point,
   viewport: Size,
   cellSize: number,
+  margin = 1,
 ): Range {
   const toCell = (value: number) => Math.floor(value / cellSize + 0.5);
-  const firstColumn = toCell(center.x - viewport.width / 2) - MARGIN;
-  const firstRow = toCell(center.y - viewport.height / 2) - MARGIN;
+  const firstColumn = toCell(center.x - viewport.width / 2) - margin;
+  const firstRow = toCell(center.y - viewport.height / 2) - margin;
 
   return {
-    columns: toCell(center.x + viewport.width / 2) + MARGIN - firstColumn + 1,
+    columns: toCell(center.x + viewport.width / 2) + margin - firstColumn + 1,
     firstColumn,
     firstRow,
-    rows: toCell(center.y + viewport.height / 2) + MARGIN - firstRow + 1,
+    rows: toCell(center.y + viewport.height / 2) + margin - firstRow + 1,
   };
 }
 

@@ -8,7 +8,7 @@ import {
   getTile,
   getVisibleRange,
 } from "./grid";
-import type { Point, Range } from "./grid";
+import type { Point, Range, Size } from "./grid";
 
 export type InspirationItem = {
   href: string;
@@ -32,6 +32,10 @@ const LEAN_EASING = 0.2;
 const TRAVEL_EASING = 0.12;
 const ARROW_KEY_STEP = 160;
 const WHEEL_LINE_HEIGHT = 16;
+/** Size in pixels of the scrollable area on touch devices: ~2000 tiles each way. */
+const SCROLL_EXTENT = 1_000_000;
+/** Native scrolling can outrun rendering, so touch devices get a wider margin. */
+const SCROLL_MARGIN = 2;
 
 const ARROW_KEYS: Record<string, Point> = {
   ArrowDown: { x: 0, y: 1 },
@@ -85,8 +89,7 @@ export default function InspirationCanvas({
   }
 
   return (
-    // Starts just below the fixed header so the visible area is the whole canvas
-    <div className="inspiration-canvas fixed inset-0 top-[60px] md:top-16">
+    <div className="inspiration-canvas">
       {/* The canvas repeats forever, so keyboards and screen readers get this
           finite list instead. Focusing a link brings its tile into view. */}
       <ul aria-label="Inspiration" className="sr-only">
@@ -111,7 +114,7 @@ export default function InspirationCanvas({
         ref={canvasRef}
       >
         <div
-          className="absolute left-1/2 top-1/2 will-change-transform"
+          className="inspiration-plane absolute left-1/2 top-1/2 will-change-transform"
           ref={planeRef}
         >
           {tiles}
@@ -119,7 +122,7 @@ export default function InspirationCanvas({
       </div>
       <div
         aria-hidden
-        className={`absolute bottom-6 inset-x-0 flex justify-center pointer-events-none transition-opacity duration-700 ${
+        className={`fixed bottom-6 inset-x-0 flex justify-center pointer-events-none transition-opacity duration-700 ${
           hasExplored ? "opacity-0" : ""
         }`}
       >
@@ -175,6 +178,10 @@ const Tile = memo(function Tile({
  * Pans a plane inside a canvas by dragging, scrolling or arrow keys. The view
  * also leans slightly towards the mouse to give a sense of movement. The position lives outside React state, so React
  * only renders when a different set of cells comes into view.
+ *
+ * Touch devices use the browser's own scrolling instead, starting in the middle
+ * of a huge area. It runs off the main thread, so it stays smooth while tiles
+ * render, and it has the momentum people expect from their phone.
  */
 function usePan(onExplore: () => void) {
   const canvasRef = useRef<HTMLDivElement>(null);
@@ -196,6 +203,19 @@ function usePan(onExplore: () => void) {
     const canvas = canvasRef.current;
     const plane = planeRef.current;
     if (canvas == null || plane == null) return;
+
+    if (window.matchMedia("(hover: none) and (pointer: coarse)").matches) {
+      const scroller = createScroller(canvas, {
+        onCellSize: setCellSize,
+        onExplore: () => onExploreRef.current(),
+        onRange: (next) =>
+          setRange((previous) =>
+            isSameRange(previous, next) ? previous : next,
+          ),
+      });
+      travelToRef.current = scroller.travelTo;
+      return scroller.destroy;
+    }
 
     const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
     const center: Point = { x: 0, y: 0 };
@@ -272,7 +292,7 @@ function usePan(onExplore: () => void) {
 
     const measure = () => {
       bounds = canvas.getBoundingClientRect();
-      const nextCell = bounds.width < 768 ? SMALL_CELL : LARGE_CELL;
+      const nextCell = getCellSize(bounds.width);
       // Keep the same tiles in view when the cell size changes
       center.x *= nextCell / cell;
       center.y *= nextCell / cell;
@@ -432,6 +452,81 @@ function usePan(onExplore: () => void) {
   );
 
   return { canvasRef, cellSize, planeRef, range, travelTo };
+}
+
+/** Pans with native scrolling. Used on touch devices. */
+function createScroller(
+  canvas: HTMLElement,
+  {
+    onCellSize,
+    onExplore,
+    onRange,
+  }: {
+    onCellSize: (cellSize: number) => void;
+    onExplore: () => void;
+    onRange: (range: Range) => void;
+  },
+) {
+  const center: Point = { x: 0, y: 0 };
+  let cell = LARGE_CELL;
+  let viewport: Size = { height: 0, width: 0 };
+
+  const toScroll = ({ x, y }: Point) => ({
+    left: SCROLL_EXTENT / 2 + x - viewport.width / 2,
+    top: SCROLL_EXTENT / 2 + y - viewport.height / 2,
+  });
+
+  const measure = () => {
+    const { clientHeight: height, clientWidth: width } = canvas;
+    // Setting the position stops momentum, so only do it for a real resize
+    if (height === viewport.height && width === viewport.width) return;
+    viewport = { height, width };
+    const nextCell = getCellSize(viewport.width);
+    // Keep the same tiles in view when the cell size changes
+    center.x *= nextCell / cell;
+    center.y *= nextCell / cell;
+    cell = nextCell;
+    onCellSize(cell);
+    canvas.scrollTo({ ...toScroll(center), behavior: "instant" });
+    onRange(getVisibleRange(center, viewport, cell, SCROLL_MARGIN));
+  };
+
+  const handleScroll = () => {
+    const origin = toScroll({ x: 0, y: 0 });
+    const x = canvas.scrollLeft - origin.left;
+    const y = canvas.scrollTop - origin.top;
+    // Setting the position in `measure` also fires a scroll event
+    if (Math.hypot(x - center.x, y - center.y) > 1) onExplore();
+    center.x = x;
+    center.y = y;
+    onRange(getVisibleRange(center, viewport, cell, SCROLL_MARGIN));
+  };
+
+  canvas.style.setProperty("--scroll-extent", `${SCROLL_EXTENT}px`);
+  canvas.toggleAttribute("data-scrolls", true);
+  measure();
+  const resizeObserver = new ResizeObserver(measure);
+  resizeObserver.observe(canvas);
+  canvas.addEventListener("scroll", handleScroll, { passive: true });
+
+  return {
+    destroy: () => {
+      resizeObserver.disconnect();
+      canvas.removeEventListener("scroll", handleScroll);
+      canvas.removeAttribute("data-scrolls");
+    },
+    travelTo: (getTarget: (center: Point) => Point) =>
+      canvas.scrollTo({
+        ...toScroll(getTarget(center)),
+        behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches
+          ? "instant"
+          : "smooth",
+      }),
+  };
+}
+
+function getCellSize(width: number) {
+  return width < 768 ? SMALL_CELL : LARGE_CELL;
 }
 
 function isSameRange(a: Range, b: Range) {
