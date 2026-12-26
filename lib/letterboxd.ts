@@ -13,16 +13,28 @@ export type WatchEntry = {
 
 const BLOB_PATHNAME = "letterboxd/watches.json";
 
+/**
+ * Returns the saved watch history, or an empty list if nothing has been saved yet.
+ *
+ * Throws if the history exists but can't be read. Callers write the merged
+ * result back, so treating a failed read as "no history" would erase it.
+ */
 export async function readBlob(): Promise<WatchEntry[]> {
-  try {
-    const { blobs } = await list({ limit: 1, prefix: BLOB_PATHNAME });
-    if (blobs.length === 0) return [];
-    const response = await fetch(blobs[0].url);
-    return (await response.json()) as WatchEntry[];
-  } catch (error) {
-    console.error("Failed to read Letterboxd data from blob:", error);
-    return [];
+  const { blobs } = await list({ limit: 1, prefix: BLOB_PATHNAME });
+  if (blobs.length === 0) return [];
+
+  const response = await fetch(blobs[0].url);
+  if (!response.ok) {
+    throw new Error(
+      `Failed to read Letterboxd data from blob: ${response.status}`,
+    );
   }
+
+  const entries: unknown = await response.json();
+  if (!Array.isArray(entries)) {
+    throw new Error("Failed to read Letterboxd data from blob: not a list");
+  }
+  return entries as WatchEntry[];
 }
 
 export async function writeBlob(entries: WatchEntry[]): Promise<void> {

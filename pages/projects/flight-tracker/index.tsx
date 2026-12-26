@@ -5,6 +5,7 @@ import Content from "@/components/Layout/Content";
 import LcdDisplay from "@/components/LcdDisplay";
 import MediaBlock from "@/components/MediaBlock";
 import ScrambleOnHover from "@/components/ScrambleOnHover";
+import Seo from "@/components/Seo";
 import { Body, Mono, Titles } from "@/components/text";
 
 const VolumetricClouds = dynamic(
@@ -93,6 +94,11 @@ export default function FlightTracker() {
 
   return (
     <>
+      <Seo
+        description="A physical device that helps identify the planes we can see from our balcony."
+        path="/projects/flight-tracker"
+        title="Flight Tracker"
+      />
       <div
         className="fixed inset-x-0 top-0 h-[100lvh] -z-10"
         style={{ height: shaderHeight }}

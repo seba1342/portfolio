@@ -5,7 +5,6 @@ import Head from "next/head";
 import { useRouter } from "next/router";
 import Header from "../Header";
 import Footer from "./Footer";
-import type { Metadata } from "next";
 
 const Campfire = dynamic(() => import("../Campfire"), { ssr: false });
 
@@ -24,10 +23,6 @@ export const geistMono = Geist_Mono({
   subsets: ["latin"],
   variable: "--font-geist-mono",
 });
-export const metadata: Metadata = {
-  description: "Portfolio",
-  title: "Sebastien Bailouni",
-};
 
 export default function RootLayout({
   children,
@@ -44,13 +39,6 @@ export default function RootLayout({
       lang="en"
     >
       <Head>
-        <meta content="Portfolio" name="description" />
-        <meta content="Sebastien Bailouni" name="og:title" />
-
-        <meta content="/share.png" property="og:image" />
-        <meta content="image/png" property="og:image:type" />
-        <meta content="1238" property="og:image:width" />
-        <meta content="826" property="og:image:height" />
         <link
           href="/apple-touch-icon.png"
           rel="apple-touch-icon"

@@ -2,6 +2,7 @@ import Image from "next/image";
 import Button from "@/components/Button";
 import FixedBanner from "@/components/FixedBanner";
 import Content from "@/components/Layout/Content";
+import Seo from "@/components/Seo";
 import { Body, Mono, Titles } from "@/components/text";
 import * as COLORS from "@/lib/colors";
 import gratitudesEntryImage from "./assets/gratitudes-entry.png";
@@ -15,6 +16,11 @@ export const theme = {
 export default function Gratitudes() {
   return (
     <>
+      <Seo
+        description="A simple journalling app that reminds you every day to reflect on what you are grateful for."
+        path="/projects/gratitudes"
+        title="Gratitudes"
+      />
       <div
         className={`gratitudes__background flex flex-col justify-center items-center h-full pt-36 pb-8 w-full relative`}
       >

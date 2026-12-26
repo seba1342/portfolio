@@ -4,6 +4,7 @@ import Link from "next/link";
 import Content from "@/components/Layout/Content";
 import RatingChart from "@/components/RatingChart";
 import ScrambleOnHover from "@/components/ScrambleOnHover";
+import Seo from "@/components/Seo";
 import { Body, Mono } from "@/components/text";
 import {
   type WatchEntry,
@@ -118,6 +119,11 @@ export default function Watching({
 
   return (
     <Content className="flex flex-col gap-4 items-center">
+      <Seo
+        description="Films I have watched, with my ratings and reviews from Letterboxd."
+        path="/watching"
+        title="Watching"
+      />
       <div className="flex flex-col items-center gap-4" ref={chartRef}>
         <RatingChart
           distribution={distribution}

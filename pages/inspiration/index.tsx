@@ -1,4 +1,5 @@
 import InspirationCanvas from "@/components/InspirationCanvas";
+import Seo from "@/components/Seo";
 import { shuffleArray } from "@/lib/helpers";
 import type { InspirationItem } from "@/components/InspirationCanvas";
 import type { InferGetStaticPropsType } from "next";
@@ -31,6 +32,14 @@ export async function getStaticProps() {
 export default function Inspiration({
   items,
 }: InferGetStaticPropsType<typeof getStaticProps>) {
-  if (items.length === 0) return null;
-  return <InspirationCanvas items={items} />;
+  return (
+    <>
+      <Seo
+        description="A collection of websites and design that inspire me."
+        path="/inspiration"
+        title="Inspiration"
+      />
+      {items.length > 0 && <InspirationCanvas items={items} />}
+    </>
+  );
 }

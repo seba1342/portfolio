@@ -2,6 +2,7 @@ import dynamic from "next/dynamic";
 import Content from "@/components/Layout/Content";
 import Projects from "@/components/Projects";
 import ScrambleOnHover from "@/components/ScrambleOnHover";
+import Seo from "@/components/Seo";
 import { Body, Titles } from "@/components/text";
 import gratitudesImage from "./projects/gratitudes/assets/gratitudes.png";
 
@@ -13,6 +14,10 @@ const VolumetricClouds = dynamic(
 export default function Home() {
   return (
     <Content>
+      <Seo
+        description="I use code to build engaging interactions and experiences."
+        path="/"
+      />
       <div className="flex flex-col  min-h-full justify-end md:pt-24">
         <Titles.H1>
           I use code to build&nbsp;engaging interactions and experiences.
